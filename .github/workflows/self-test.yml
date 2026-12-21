@@ -1,0 +1,28 @@
+# Tests this repository's own scripts, and runs the Doc links check on this repository from the
+# branch under review, so a change to the checker is tested on the pull request that makes it.
+name: Self-test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: Script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --quiet pytest
+      - run: python3 -m pytest -q scripts
+
+  doc-links:
+    uses: ./.github/workflows/doc-links.yml
+    with:
+      tools-ref: ${{ github.event.pull_request.head.sha || github.sha }}

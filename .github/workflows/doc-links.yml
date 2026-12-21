@@ -1,0 +1,55 @@
+# Checks that the links in a repository's Markdown still point at something.
+#
+# Reusable: a repository calls it from a workflow of its own; workflow-templates/doc-links.yml is
+# that caller, ready to add from a repository's Actions tab. scripts/check_doc_links.py does the
+# work, and its docstring lists what it checks and what it leaves alone.
+#
+# It checks every tracked Markdown file, not just the changed ones, because a doc breaks when
+# the file it links to is renamed or moved by a change that never touches the doc.
+
+name: Doc links
+
+on:
+  workflow_call:
+    inputs:
+      exclude:
+        description: Globs of Markdown files to skip, separated by spaces or new lines, such as vendored third-party folders.
+        type: string
+        default: ""
+      tools-ref:
+        description: The ref of ShimmerResearch/.github to take the checker from. Leave it as main.
+        type: string
+        default: main
+
+permissions: {}
+
+jobs:
+  doc-links:
+    name: Doc links resolve
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Check out the checker
+        uses: actions/checkout@v4
+        with:
+          repository: ShimmerResearch/.github
+          ref: ${{ inputs.tools-ref }}
+          path: .org-github-tools
+          persist-credentials: false
+          sparse-checkout: scripts
+
+      - name: Check the links
+        env:
+          EXCLUDE: ${{ inputs.exclude }}
+        run: |
+          set -f  # the globs are for the checker, not the shell
+          args=()
+          for g in $EXCLUDE; do args+=(--exclude "$g"); done
+          python3 .org-github-tools/scripts/check_doc_links.py --github-summary "${args[@]}"

@@ -1,0 +1,6 @@
+{
+  "name": "Doc links",
+  "description": "Fails when a Markdown doc links to a file, folder or heading in the repository that no longer exists.",
+  "iconName": "octicon link",
+  "categories": ["Automation"]
+}

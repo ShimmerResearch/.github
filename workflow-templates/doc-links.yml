@@ -1,0 +1,15 @@
+name: Doc links
+
+on:
+  pull_request:
+  push:
+    branches: [$default-branch]
+
+permissions:
+  contents: read
+
+jobs:
+  doc-links:
+    uses: ShimmerResearch/.github/.github/workflows/doc-links.yml@main
+    # with:
+    #   exclude: "Middlewares/Third_Party/** node_modules/**"

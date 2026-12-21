@@ -1,4 +1,9 @@
+<<<<<<< HEAD
 # Tests this repository's own scripts, from the branch under review.
+=======
+# Tests this repository's own scripts, and runs the Doc links check on this repository from the
+# branch under review, so a change to the checker is tested on the pull request that makes it.
+>>>>>>> origin/main
 name: Self-test
 
 on:
@@ -21,6 +26,7 @@ jobs:
       - run: python3 -m pip install --quiet pytest
       - run: python3 -m pytest -q scripts
 
+<<<<<<< HEAD
   release-notes-action:
     name: Release notes action
     runs-on: ubuntu-latest
@@ -41,3 +47,9 @@ jobs:
       - run: |
           cat notes.md
           grep -q '^## Documentation' notes.md
+=======
+  doc-links:
+    uses: ./.github/workflows/doc-links.yml
+    with:
+      tools-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+>>>>>>> origin/main

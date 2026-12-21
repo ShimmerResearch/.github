@@ -1,0 +1,6 @@
+{
+  "name": "Docs impact",
+  "description": "Fails a pull request whose description leaves a Docs impact line unanswered. \"none\" is an answer.",
+  "iconName": "octicon book",
+  "categories": ["Automation"]
+}

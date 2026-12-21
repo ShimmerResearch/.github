@@ -1,0 +1,13 @@
+# This repository's own pull requests run the Docs impact check from the branch under review,
+# so a change to the check is tested on the PR that makes it.
+name: Docs impact
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+
+permissions: {}
+
+jobs:
+  docs-impact:
+    uses: ./.github/workflows/docs-impact.yml

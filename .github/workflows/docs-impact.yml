@@ -1,0 +1,102 @@
+# Checks that a pull request's description answers its Docs impact section.
+#
+# Reusable: a repository calls it from a workflow of its own, with the pull_request types below,
+# so the check runs again when the description is edited. workflow-templates/docs-impact.yml is
+# that caller, ready to add from a repository's Actions tab.
+#
+# What passes: a "Docs impact" heading, with at least one bullet under it and every bullet
+# answered after its label's colon. "none" is an answer. The check asks for a decision, not a
+# doc edit, so it never looks at which files changed.
+#
+# Skipped: draft pull requests (checked when marked ready) and bots such as Dependabot, whose
+# descriptions are generated.
+
+name: Docs impact
+
+on:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  docs-impact:
+    name: Docs impact answered
+    if: >-
+      github.event_name == 'pull_request' &&
+      !github.event.pull_request.draft &&
+      github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check the description
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        shell: python
+        run: |
+          import os, re, sys
+
+          body = os.environ.get("PR_BODY") or ""
+          body = re.sub(r"<!--.*?-->", "", body.replace("\r\n", "\n"), flags=re.S)
+          lines = body.split("\n")
+
+          heading = re.compile(r"^\s{0,3}(#{1,6})\s*docs impact\s*#*\s*$", re.I)
+          start = level = None
+          for i, line in enumerate(lines):
+              m = heading.match(line)
+              if m:
+                  start, level = i + 1, len(m.group(1))
+                  break
+
+          problems = []
+          answered = []
+          if start is None:
+              problems.append("There is no **Docs impact** section. Add the section from the PR template "
+                              "and answer each line, \"none\" included.")
+          else:
+              end = len(lines)
+              for j in range(start, len(lines)):
+                  m = re.match(r"^\s{0,3}(#{1,6})\s", lines[j])
+                  if m and len(m.group(1)) <= level:
+                      end = j
+                      break
+
+              bullet = re.compile(r"^[-*+]\s+(.*)$")
+              items = []
+              for line in lines[start:end]:
+                  m = bullet.match(line)
+                  if m:
+                      items.append([m.group(1), ""])
+                  elif items and line.strip():
+                      items[-1][1] += " " + line.strip()
+
+              if not items:
+                  problems.append("The **Docs impact** section has no lines. Put back the lines from the PR "
+                                  "template and answer each, \"none\" included.")
+              for text, more in items:
+                  # The label is a bold phrase, optionally followed by a bracketed note, then a colon.
+                  m = re.match(r"^(\*\*.+?\*\*[^:]*?):(.*)$", text) or re.match(r"^([^:]+):(.*)$", text)
+                  label, answer = (m.group(1), m.group(2)) if m else (text, "")
+                  label = label.strip()
+                  answer = (answer + more).strip()
+                  if answer:
+                      answered.append((label, answer))
+                  else:
+                      problems.append(f"{label}: no answer. Give the change, a link to the PR that makes it, or \"none\".")
+
+          summary = ["## Docs impact", ""]
+          if problems:
+              summary += ["Not answered yet:", ""] + [f"- {p}" for p in problems]
+              summary += ["", "Edit the pull request description; the check runs again on its own."]
+          else:
+              summary += ["Every line is answered:", ""] + [f"- {l}: {a}" for l, a in answered]
+
+          path = os.environ.get("GITHUB_STEP_SUMMARY")
+          if path:
+              with open(path, "a", encoding="utf-8") as f:
+                  f.write("\n".join(summary) + "\n")
+          print("\n".join(summary))
+
+          for p in problems:
+              p = p.replace("**", "").replace("%", "%25").replace("\n", "%0A")
+              print(f"::error title=Docs impact::{p}")
+          sys.exit(1 if problems else 0)

@@ -1,0 +1,36 @@
+name: Docs impact release notes
+description: >-
+  Appends a Documentation section to a release notes file: the Docs impact answers of the pull
+  requests merged since the previous release, leaving out lines answered "none", and naming the
+  pull requests that have no Docs impact section.
+
+inputs:
+  previous-tag:
+    description: The previous release's tag. Empty writes a note instead of a list.
+    required: false
+    default: ""
+  head:
+    description: The commit being released.
+    required: false
+    default: ${{ github.sha }}
+  output:
+    description: The release notes file to append the section to.
+    required: true
+  token:
+    description: A token that can read the repository's pull requests.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Append the Documentation section
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PREV_TAG: ${{ inputs.previous-tag }}
+        HEAD_SHA: ${{ inputs.head }}
+        OUTPUT: ${{ inputs.output }}
+      run: |
+        python3 "$GITHUB_ACTION_PATH/../../scripts/docs_impact_notes.py" \
+          --repo "$GITHUB_REPOSITORY" --base "$PREV_TAG" --head "$HEAD_SHA" --output "$OUTPUT"

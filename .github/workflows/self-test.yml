@@ -1,5 +1,6 @@
-# Tests this repository's own scripts, and runs the Doc links check on this repository from the
-# branch under review, so a change to the checker is tested on the pull request that makes it.
+# Tests this repository's own scripts, and runs the Doc links check and the release notes action
+# on this repository from the branch under review, so a change to either is tested on the pull
+# request that makes it.
 name: Self-test
 
 on:
@@ -26,3 +27,24 @@ jobs:
     uses: ./.github/workflows/doc-links.yml
     with:
       tools-ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  release-notes-action:
+    name: Release notes action
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # This repository has no releases, so compare against its first commit.
+      - run: echo "Release notes intro." > notes.md
+      - uses: ./actions/docs-impact-notes
+        with:
+          previous-tag: 921f9f8
+          output: notes.md
+      - run: |
+          cat notes.md
+          grep -q '^## Documentation' notes.md

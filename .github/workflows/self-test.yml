@@ -1,0 +1,43 @@
+# Tests this repository's own scripts, from the branch under review.
+name: Self-test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  scripts:
+    name: Script tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m pip install --quiet pytest
+      - run: python3 -m pytest -q scripts
+
+  release-notes-action:
+    name: Release notes action
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # This repository has no releases, so compare against its first commit.
+      - run: echo "Release notes intro." > notes.md
+      - uses: ./actions/docs-impact-notes
+        with:
+          previous-tag: 921f9f8
+          output: notes.md
+      - run: |
+          cat notes.md
+          grep -q '^## Documentation' notes.md

@@ -10,6 +10,8 @@ has no file of the same type of its own. This repository has to be public for th
 | `.github/workflows/docs-impact.yml` | A reusable workflow that fails a pull request when its description has no Docs impact section, or leaves a line in it unanswered. |
 | `workflow-templates/docs-impact.yml` | The caller a repository adds to run that check: *Actions → New workflow → Docs impact*. |
 | `.github/workflows/pr.yml` | Runs the check on this repository's own pull requests, from the branch under review. |
+| `actions/docs-impact-notes` | An action for release workflows: appends a **Documentation** section to the release notes, built from the Docs impact answers of the pull requests the release contains. `scripts/docs_impact_notes.py` does the work. |
+| `.github/workflows/self-test.yml` | Tests `scripts/` and runs the release notes action on this repository, from the branch under review. |
 
 A repository that adds its own pull request template stops getting this one, so only add one
 when a repository needs more than this, and keep its Docs impact section.
@@ -30,6 +32,29 @@ through a pull request: `pr.yml` tests it on that pull request first.
 
 To make it a merge requirement in a repository, add the status check
 `docs-impact / Docs impact answered` to that branch's protection or ruleset.
+
+## Docs impact in release notes
+
+A release workflow adds a step after it writes its notes, and before it creates the release:
+
+```yaml
+- uses: ShimmerResearch/.github/actions/docs-impact-notes@main
+  with:
+    previous-tag: ${{ steps.prev.outputs.tag }}   # the release this one follows
+    output: release-notes.md
+```
+
+The job needs `pull-requests: read`. The action lists the pull requests merged between the
+previous tag and the commit being released, and appends:
+
+- each pull request's Docs impact answers, leaving out lines answered "none" (an answer whose
+  first word is "none" counts as none);
+- the pull requests with no Docs impact section, such as those merged before the template had
+  one, so the notes show what they couldn't account for.
+
+With no previous tag it writes a note instead of a list, rather than listing all of history. If
+GitHub refuses a request it warns and leaves the section out; it never fails the release. It reads
+the section the way the Docs impact check does, and the two must stay in step.
 
 Everything here is public, so keep it to process: no customer names, ticket details or internal
 paths.
